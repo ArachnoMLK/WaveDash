@@ -78,8 +78,10 @@ export function ReplayPlayerView({ accountId, replays, index, onIndex, onBack, c
     return () => window.removeEventListener('keydown', key)
   }, [index, canPrev, canNext, onIndex, onBack])
 
+  const missing = st?.state === 'missing'
   const message = !st ? t('rp.loading')
-    : st.state === 'missing' ? t('rp.missing')
+    : missing ? (st.error === 'unsupported' ? t('rp.unsupported') : st.error === 'not-game' ? t('rp.notGame') : t('rp.missing'))
+    : st.state === 'installing' ? t('rp.installing', { pct: Math.round(st.progress * 100) })
     : st.state === 'error' ? t('rp.error', { error: st.error ?? '?' })
     : st.state !== 'ready' ? t('rp.loading')
     : err ? t('rp.error', { error: err }) : null
@@ -100,7 +102,12 @@ export function ReplayPlayerView({ accountId, replays, index, onIndex, onBack, c
         <div ref={box} className="replay-box">
           {message && <div className="replay-msg">
             <p>{message}</p>
-            {st?.state === 'missing' && <button className="btn primary" onClick={() => void window.api.replayPlayer.setDir().then(setSt)}>{t('rp.chooseDir')}</button>}
+            {missing && st?.error !== 'unsupported' && <>
+              <p className="small muted">{t('rp.installHelp')}</p>
+              <button className="btn primary" onClick={() => void window.api.replayPlayer.install().then(setSt)}>{t('rp.install')}</button>
+            </>}
+            {missing && st?.error && !['unsupported', 'not-game'].includes(st.error) && <p className="small muted">{st.error}</p>}
+            {st?.state === 'installing' && <div className="replay-progress"><div style={{ width: `${Math.round(st.progress * 100)}%` }} /></div>}
           </div>}
         </div>
         <button className="replay-arrow" disabled={!canNext} aria-label={t('rp.next')} title={t('rp.next')} onClick={() => onIndex(index + 1)}>›</button>

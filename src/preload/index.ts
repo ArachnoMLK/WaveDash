@@ -114,7 +114,8 @@ const api: WaveApi = {
     place: (rect) => ipcRenderer.invoke('replayPlayer:place', rect),
     close: () => ipcRenderer.invoke('replayPlayer:close'),
     command: (cmd, args) => ipcRenderer.invoke('replayPlayer:command', cmd, args),
-    setDir: () => ipcRenderer.invoke('replayPlayer:setDir'),
+    install: () => ipcRenderer.invoke('replayPlayer:install'),
+    uninstall: () => ipcRenderer.invoke('replayPlayer:uninstall'),
     onStatus: (cb) => {
       const h = (_e: unknown, s: ReplayPlayerStatus): void => cb(s)
       ipcRenderer.on('replayPlayer:status', h)

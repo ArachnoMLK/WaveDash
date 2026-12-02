@@ -324,6 +324,8 @@ details.rule[open] > summary { margin-bottom: 4px; }
 .replay-stage { flex: 1; display: flex; align-items: stretch; gap: 10px; min-height: 0; }
 .replay-box { flex: 1; min-width: 0; border-radius: var(--radius-sm); border: 1px solid var(--line); background: #0b0f14; display: grid; place-items: center; overflow: hidden; }
 .replay-msg { text-align: center; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 20px; }
+.replay-progress { width: min(360px, 80%); height: 6px; border-radius: 3px; background: var(--line, rgba(255,255,255,.12)); overflow: hidden; }
+.replay-progress > div { height: 100%; background: var(--fg); transition: width .25s; }
 .replay-arrow { width: 44px; flex-shrink: 0; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--ctrl); color: var(--fg); font: inherit; font-size: 28px; cursor: pointer;
   transition: background .3s var(--ease), opacity .3s var(--ease); }
 .replay-arrow:hover:not(:disabled) { background: var(--ctrl-hover); }

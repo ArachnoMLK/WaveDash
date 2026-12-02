@@ -313,13 +313,17 @@ export interface WaveApi {
 
 /** Brawlhalla replay player (the real game, preloaded hidden): see src/main/replayPlayer.ts. */
 export interface ReplayPlayerStatus {
-  state: 'off' | 'missing' | 'loading' | 'ready' | 'error'
+  state: 'off' | 'missing' | 'installing' | 'loading' | 'ready' | 'error'
+  /** In state missing: 'unsupported' (game version not supported yet), 'not-game' (folder is not Brawlhalla) or a message. */
   error?: string
   /** Replay being shown (full path), null when closed. */
   replay: string | null
   /** The player finished analysing the replay (actions, team combos...). */
   analysed: boolean
-  dir: string
+  /** Install progress, 0 to 1. */
+  progress: number
+  /** Game version of the installed player (its replays are the ones it plays). */
+  version?: string
   installed: boolean
 }
 /** Rectangle of the page (CSS pixels, from the top-left of the window content) the player covers. */
@@ -332,7 +336,9 @@ export interface ReplayPlayerApi {
   place(rect: ReplayPlayerRect | null): Promise<void>
   close(): Promise<void>
   command(cmd: 'pause' | 'seek' | 'speed', args?: Record<string, unknown>): Promise<void>
-  /** Picks the bh-harness folder. */
-  setDir(): Promise<ReplayPlayerStatus>
+  /** Builds the player from the user's own Steam Brawlhalla (copied, never modified). */
+  install(): Promise<ReplayPlayerStatus>
+  /** Deletes the installed player. */
+  uninstall(): Promise<ReplayPlayerStatus>
   onStatus(cb: (s: ReplayPlayerStatus) => void): () => void
 }
