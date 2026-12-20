@@ -123,11 +123,13 @@ pub fn real_path(p: &Path) -> std::io::Result<PathBuf> {
 
 pub fn read_json(p: &Path) -> Option<Value> { serde_json::from_slice(&std::fs::read(p).ok()?).ok() }
 
-/// Sort key close to `localeCompare`: case and the usual Latin accents ignored.
+/// Sort key close to `localeCompare`: case and the usual Latin accents ignored, punctuation before digits before letters.
 pub fn sort_key(s: &str) -> String {
+    const PUNCTUATION: &str = " _-,;:!?.'\"()[]{}@*/\\&#%`^+<=>|~$";
     s.chars().flat_map(|c| c.to_lowercase()).map(|c| match c {
         'à' | 'á' | 'â' | 'ä' | 'ã' | 'å' => 'a', 'ç' => 'c', 'è' | 'é' | 'ê' | 'ë' => 'e', 'ì' | 'í' | 'î' | 'ï' => 'i', 'ñ' => 'n',
-        'ò' | 'ó' | 'ô' | 'ö' | 'õ' => 'o', 'ù' | 'ú' | 'û' | 'ü' => 'u', 'ý' | 'ÿ' => 'y', x => x,
+        'ò' | 'ó' | 'ô' | 'ö' | 'õ' => 'o', 'ù' | 'ú' | 'û' | 'ü' => 'u', 'ý' | 'ÿ' => 'y',
+        x => PUNCTUATION.find(x).map_or(x, |i| char::from(i as u8 + 1)),
     }).collect()
 }
 
