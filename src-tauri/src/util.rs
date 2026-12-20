@@ -123,6 +123,29 @@ pub fn real_path(p: &Path) -> std::io::Result<PathBuf> {
 
 pub fn read_json(p: &Path) -> Option<Value> { serde_json::from_slice(&std::fs::read(p).ok()?).ok() }
 
+/// Text file, refused above `max` bytes.
+pub fn read_small(p: &Path, max: u64) -> Option<String> { if std::fs::metadata(p).ok()?.len() > max { None } else { std::fs::read_to_string(p).ok() } }
+
+/// `decodeURIComponent` (an invalid sequence stays as is).
+pub fn uri_decode(s: &str) -> String {
+    let (b, mut out, mut i) = (s.as_bytes(), vec![], 0);
+    while i < b.len() {
+        match (b[i] == b'%').then(|| b.get(i + 1..i + 3).and_then(|h| u8::from_str_radix(std::str::from_utf8(h).ok()?, 16).ok())).flatten() { Some(c) => { out.push(c); i += 3 } None => { out.push(b[i]); i += 1 } }
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
+/* ---------- Processes ---------- */
+pub fn kill_process(pid: u32) {
+    use windows::Win32::{Foundation::CloseHandle, System::Threading::{OpenProcess, TerminateProcess, PROCESS_TERMINATE}};
+    unsafe { if let Ok(h) = OpenProcess(PROCESS_TERMINATE, false, pid) { let _ = TerminateProcess(h, 1); let _ = CloseHandle(h); } }
+}
+/// Waits for a process to end; false when it still runs after `max`.
+pub fn wait_process(pid: u32, max: std::time::Duration) -> bool {
+    use windows::Win32::{Foundation::{CloseHandle, WAIT_TIMEOUT}, System::Threading::{OpenProcess, WaitForSingleObject, PROCESS_SYNCHRONIZE}};
+    unsafe { let Ok(h) = OpenProcess(PROCESS_SYNCHRONIZE, false, pid) else { return true }; let r = WaitForSingleObject(h, max.as_millis() as u32); let _ = CloseHandle(h); r != WAIT_TIMEOUT }
+}
+
 /// Sort key close to `localeCompare`: case and the usual Latin accents ignored, punctuation before digits before letters.
 pub fn sort_key(s: &str) -> String {
     const PUNCTUATION: &str = " _-,;:!?.'\"()[]{}@*/\\&#%`^+<=>|~$";

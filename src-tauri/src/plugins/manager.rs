@@ -103,7 +103,7 @@ pub fn delete_secret(plugin: &str, key: &str) { if declares_secret(plugin, key) 
 
 /* ---------- Run ---------- */
 /// "Imported" folder of an account, in Documents\WaveDash: imported files are copied there, and read in addition to the chosen folder.
-fn import_dir(account: i64) -> PathBuf {
+pub fn import_dir(account: i64) -> PathBuf {
     let (id, docs) = (account.to_string(), dirs().documents.join("WaveDash"));
     let dir = docs.join("Imported").join(&id);
     // Previous locations: a French name before 1.6.0, the app's hidden folder before 0.9.3.

@@ -1,13 +1,10 @@
 //! Windows file pickers, attached to the main window. Call from a worker thread (they wait for the answer).
 use std::path::PathBuf;
-use std::sync::OnceLock;
-use tauri::{AppHandle, Manager, Wry};
+use tauri::{Manager, Wry};
 use tauri_plugin_dialog::{DialogExt, FileDialogBuilder};
 
-static APP: OnceLock<AppHandle> = OnceLock::new();
-pub fn connect(app: AppHandle) { let _ = APP.set(app); }
 fn builder() -> Option<FileDialogBuilder<Wry>> {
-    let app = APP.get()?;
+    let app = crate::app::handle();
     let b = app.dialog().file();
     Some(match app.get_webview_window("main") { Some(w) => b.set_parent(&w), None => b })
 }
