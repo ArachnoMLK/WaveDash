@@ -173,7 +173,7 @@ pub fn dispatch(channel: &str, a: Vec<Value>) -> Res {
         "bank:stats" => db::bank_stats(),
         "bank:forget" => json!(if s(0).starts_with("import:") { db::forget_bank_origin(&s(0)) } else { 0 }),
         "bank:export" => match dialogs::save(&format!("WaveDash-players-{}.wdbank", chrono::Local::now().format("%Y-%m-%d")), BANK.0, BANK.1) {
-            Some(p) => json!(bank::export(&p).map_err(|e| e.to_string())?),
+            Some(p) => json!({ "rows": bank::export(&p).map_err(|e| e.to_string())? }),
             None => Value::Null,
         },
         "bank:import" => dialogs::open_many(BANK.0, &[BANK.1]).map_or(Value::Null, |l| l.iter().take(50).map(|p| bank::import(p)).collect()),

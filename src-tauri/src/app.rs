@@ -86,7 +86,7 @@ pub fn show() { if let Some(w) = window() { let _ = w.unminimize(); let _ = w.sh
 pub fn page_ready() { if hidden_test() { return } if let Some(w) = window() { if !w.is_visible().unwrap_or(true) && !SHOWN.swap(true, Ordering::Relaxed) { let _ = w.show(); let _ = w.set_focus(); } } }
 static SHOWN: AtomicBool = AtomicBool::new(false);
 /// Automated tests: the window never appears on the user's screen.
-fn hidden_test() -> bool { test_folder().is_some() && std::env::var_os("WAVEDASH_HIDDEN").is_some() }
+pub fn hidden_test() -> bool { test_folder().is_some() && std::env::var_os("WAVEDASH_HIDDEN").is_some() }
 
 /// Where the page is on the screen, in physical pixels, and how many of them a CSS pixel takes. `None`: not visible.
 pub struct Geometry { pub x: i32, pub y: i32, pub css: f64, pub system: f64 }

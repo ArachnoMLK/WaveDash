@@ -1,5 +1,6 @@
 // Studio thumbnail editor (inspired by MiniaMaker): layers, game asset bank, effects, colour grading, YouTube export.
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode } from 'react'
+import { mediaUrl } from '../../lib/media'
 import type { StudioAnim, StudioAnimGroup, StudioAssetKind, StudioCatalog, StudioItem, StudioKind, StudioRender, StudioRenderRequest, StudioWeaponSkins } from '@shared/studio'
 import { weaponName, weaponOfAnim } from '@shared/studio'
 import { useApp } from '../../lib/AppContext'
@@ -215,7 +216,7 @@ function BankAssets({ kind, tr, onPick, extraKinds }: { kind: StudioAssetKind; t
       <div className={`mm-grid ${kind === 'backgrounds' ? 'wide' : ''}`}>
         {items.map((f) => (
           <button key={f} className="st-card" title={f} onClick={() => onPick(f)}>
-            <div className="st-thumb"><img loading="lazy" src={`studio://game/${f.split('/').map(encodeURIComponent).join('/')}`} alt="" /></div>
+            <div className="st-thumb"><img loading="lazy" src={mediaUrl(`studio://game/${f.split('/').map(encodeURIComponent).join('/')}`)} alt="" /></div>
             <span>{f.split('/').pop()!.replace(/\.\w+$/, '').replace(/^BG_/, '')}</span>
           </button>
         ))}
@@ -292,7 +293,7 @@ function BankLibrary({ tr, onPick }: { tr: (en: string, fr: string) => string; o
     <div className="mm-grid">
       {lib.map((r) => (
         <button key={r.id} className="st-card" onClick={() => onPick(r)} title={r.label}>
-          <div className="st-thumb"><img loading="lazy" src={`studio://renders/${r.id}/${r.files[0]}`} alt="" /></div><span>{r.label}</span>
+          <div className="st-thumb"><img loading="lazy" src={mediaUrl(`studio://renders/${r.id}/${r.files[0]}`)} alt="" /></div><span>{r.label}</span>
         </button>
       ))}
     </div>
@@ -836,7 +837,7 @@ export function ThumbEditor(): JSX.Element {
               <div className="st-strip">
                 {strip.render.files.map((f, i) => (
                   <button key={f} className={`st-cell${i === strip.render!.frame ? ' cur' : ''}`} onClick={() => updSel((l) => { if (l.kind === 'image' && l.render) l.render.frame = i }, 'frame')}>
-                    <img loading="lazy" src={`studio://renders/${strip.render!.id}/${f}`} alt="" draggable={false} /><span>{i + 1}</span>
+                    <img loading="lazy" src={mediaUrl(`studio://renders/${strip.render!.id}/${f}`)} alt="" draggable={false} /><span>{i + 1}</span>
                   </button>
                 ))}
               </div>

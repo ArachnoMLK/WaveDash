@@ -1,5 +1,6 @@
 // Brawlhalla Studio: renders of legends and cosmetics, library, game assets and music.
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
+import { mediaUrl } from '../lib/media'
 import type {
   StudioAnim, StudioAnimGroup, StudioAssetKind, StudioCatalog, StudioExportFormat, StudioItem, StudioJob, StudioKind,
   StudioRender, StudioRenderRequest, StudioStatus, StudioTrack, StudioWeaponSkins
@@ -44,7 +45,7 @@ function Player({ render, max = 520, controls = false, onFrame, onSelect }: {
   const anchor = useRef(0)
   const frameRef = useRef(0)
   frameRef.current = frame
-  const src = (i: number): string => `studio://renders/${render.id}/${render.files[i]}`
+  const src = (i: number): string => mediaUrl(`studio://renders/${render.id}/${render.files[i]}`)
   const imgs = useMemo(() => render.files.map((_, i) => { const im = new Image(); im.src = src(i); return im }), [render]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const draw = (i: number): void => {
@@ -441,7 +442,7 @@ function AssetsTab(): JSX.Element {
       <div className="st-grid assets">
         {page.items.map((f) => (
           <button key={f} className="st-card" title={`${f} — ${t('st.save')}`} onClick={() => void studio.saveAsset(f)}>
-            <div className="st-thumb"><img loading="lazy" src={`studio://game/${f.split('/').map(encodeURIComponent).join('/')}`} alt="" /></div>
+            <div className="st-thumb"><img loading="lazy" src={mediaUrl(`studio://game/${f.split('/').map(encodeURIComponent).join('/')}`)} alt="" /></div>
             <span>{f.split('/').pop()}</span>
           </button>
         ))}
@@ -461,7 +462,7 @@ function MusicTab(): JSX.Element {
   if (!tracks) return <p className="muted">…</p>
   return (
     <div className="glass pad">
-      {playing && <audio className="st-audio" src={`studio://music/${playing}.mp3`} controls autoPlay />}
+      {playing && <audio className="st-audio" src={mediaUrl(`studio://music/${playing}.mp3`)} controls autoPlay />}
       {tracks.map((tr, i) => (
         <div key={tr.id} className="list-item">
           <span>{t('st.track', { n: i + 1 })} <span className="muted small">#{tr.id} · {fmt(tr.duration)}</span></span>

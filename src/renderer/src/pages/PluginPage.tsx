@@ -120,7 +120,7 @@ export function PluginPage({ accountId }: { accountId: number }): JSX.Element {
   }
   const importFiles = async (): Promise<void> => { setBusy(true); await done(await window.api.pluginImportFiles(accountId, m.permissions.folderExtensions)) }
   const importDropped = async (files: FileList): Promise<void> => {
-    const paths = Array.from(files).map((f) => window.api.pathForFile(f)).filter(Boolean)
+    const paths = await window.api.pathsForFiles(Array.from(files))
     if (!paths.length) return
     setBusy(true); await done(await window.api.pluginImportPaths(accountId, paths))
   }

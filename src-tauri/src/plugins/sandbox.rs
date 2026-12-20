@@ -320,6 +320,16 @@ mod tests {
         assert_eq!(value(job("return [typeof require, typeof process, typeof fetch, typeof setTimeout, typeof std, typeof __http, typeof __fbytes, Object.isFrozen(host)]")),
             json!(["undefined", "undefined", "undefined", "undefined", "undefined", "undefined", "undefined", true]));
     }
+    /// Summer and winter dates both use the offset of their own day (patched engine, see Cargo.toml).
+    #[test]
+    fn local_time_follows_daylight_saving() {
+        use chrono::{Local, TimeZone, Timelike};
+        for ts in [1_781_733_165_034i64, 1_766_000_000_000, 1_500_000_000_000] {
+            let d = Local.timestamp_millis_opt(ts).unwrap();
+            let js = format!("const d = new Date({ts}); return [d.getHours(), d.getMinutes(), new Date(d.getFullYear(), d.getMonth(), d.getDate(), d.getHours(), d.getMinutes()).getTime()]");
+            assert_eq!(value(job(&js)), json!([d.hour(), d.minute(), ts - ts % 60_000]));
+        }
+    }
     #[test]
     fn storage_keys_and_sizes_checked() {
         let r = go(job("host.storage.set('a.b-1', 'v'); return [host.storage.get('a.b-1'), host.storage.get('none')]"));

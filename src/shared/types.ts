@@ -246,6 +246,14 @@ export interface WaveApi {
   hasSecret(key: SecretKey): Promise<boolean>
   setSecret(key: SecretKey, value: string): Promise<void>
   deleteSecret(key: SecretKey): Promise<void>
+  /** Buttons of the title bar, drawn by the interface. */
+  window: {
+    minimize(): Promise<void>
+    toggleMaximize(): Promise<void>
+    close(): Promise<void>
+    isMaximized(): Promise<boolean>
+    onMaximized(cb: (maximized: boolean) => void): () => void
+  }
   onDataUpdated(cb: () => void): () => void
   /** Zoom de l'interface (1 = 100 %). */
   setZoom(factor: number): void
@@ -287,8 +295,8 @@ export interface WaveApi {
   pluginSecretSet(pluginId: string, key: string, value: string): Promise<boolean>
   pluginSecretDelete(pluginId: string, key: string): Promise<void>
   pickFolder(): Promise<string | null>
-  /** Path of a file dropped onto the window (drag and drop). */
-  pathForFile(file: File): string
+  /** Paths of files dropped onto the window (drag and drop). */
+  pathsForFiles(files: File[]): Promise<string[]>
   takePendingPluginFile(): Promise<string | null>
   onPluginFile(cb: (path: string) => void): () => void
   reloadSettings(): Promise<Settings>

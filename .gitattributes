@@ -1,0 +1,2 @@
+# Third-party code kept as published.
+src-tauri/vendor/** linguist-vendored -text

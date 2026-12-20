@@ -10,6 +10,7 @@ import zh from './zh'
 import ar from './ar'
 
 const fr = {
+  'window.minimize': 'Réduire', 'window.maximize': 'Agrandir', 'window.restore': 'Restaurer', 'window.close': 'Fermer',
   'nav.overview': 'Vue d’ensemble', 'nav.settings': 'Paramètres',
   'platform.youtube': 'YouTube', 'platform.instagram': 'Instagram', 'platform.tiktok': 'TikTok', 'platform.brawlhalla': 'Brawlhalla',
   'metric.subscribers': 'Abonnés', 'metric.views': 'Vues', 'metric.likes': 'Likes', 'metric.comments': 'Commentaires', 'metric.videos': 'Vidéos',
@@ -386,6 +387,7 @@ const fr = {
   "st.defaultSkin": "Défaut"
 }
 const en: typeof fr = {
+  'window.minimize': 'Minimize', 'window.maximize': 'Maximize', 'window.restore': 'Restore', 'window.close': 'Close',
   'nav.overview': 'Overview', 'nav.settings': 'Settings',
   'platform.youtube': 'YouTube', 'platform.instagram': 'Instagram', 'platform.tiktok': 'TikTok', 'platform.brawlhalla': 'Brawlhalla',
   'metric.subscribers': 'Subscribers', 'metric.views': 'Views', 'metric.likes': 'Likes', 'metric.comments': 'Comments', 'metric.videos': 'Videos',

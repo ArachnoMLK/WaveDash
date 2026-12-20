@@ -1,5 +1,6 @@
 // Thumbnail: scene model (layers) and canvas rendering, used as is for display and for export.
 
+import { mediaUrl } from '../../lib/media'
 /** Colour grading (per layer and for the whole project). 0 = neutral everywhere. */
 export interface Grade {
   exposure: number    // -100..100
@@ -157,13 +158,13 @@ export function image(src: string): HTMLImageElement | null {
     im = new Image()
     im.crossOrigin = 'anonymous'
     im.onload = () => onImageLoad?.()
-    im.src = src
+    im.src = mediaUrl(src)
     cache.set(src, im)
   }
   return im.complete && im.naturalWidth ? im : null
 }
 export const loadImage = (src: string): Promise<HTMLImageElement> => new Promise((ok, ko) => {
-  const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => { cache.set(src, im); ok(im) }; im.onerror = ko; im.src = src
+  const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => { cache.set(src, im); ok(im) }; im.onerror = ko; im.src = mediaUrl(src)
 })
 export const imageSrc = (l: ImageLayer): string => (l.render ? `studio://renders/${l.render.id}/${l.render.files[l.render.frame]}` : l.src)
 

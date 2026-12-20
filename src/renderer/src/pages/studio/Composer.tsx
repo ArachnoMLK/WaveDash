@@ -1,5 +1,6 @@
 // Composition: several renders stacked in the preview (animated or still), movable, then merged into a new render.
 import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react'
+import { mediaUrl } from '../../lib/media'
 import type { StudioRender } from '@shared/studio'
 
 const studio = window.api.studio
@@ -19,12 +20,12 @@ const imgs = new Map<string, HTMLImageElement>()
 function img(r: StudioRender, i: number, redraw: () => void): HTMLImageElement | null {
   const src = `studio://renders/${r.id}/${r.files[i]}`
   let im = imgs.get(src)
-  if (!im) { im = new Image(); im.crossOrigin = 'anonymous'; im.onload = redraw; im.src = src; imgs.set(src, im) }
+  if (!im) { im = new Image(); im.crossOrigin = 'anonymous'; im.onload = redraw; im.src = mediaUrl(src); imgs.set(src, im) }
   return im.complete && im.naturalWidth ? im : null
 }
 const loaded = (src: string): Promise<HTMLImageElement> => new Promise((ok, ko) => {
   const known = imgs.get(src); if (known?.complete && known.naturalWidth) return ok(known)
-  const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => { imgs.set(src, im); ok(im) }; im.onerror = ko; im.src = src
+  const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => { imgs.set(src, im); ok(im) }; im.onerror = ko; im.src = mediaUrl(src)
 })
 
 /** Frame of a layer at time `t` (null: not started yet). */
@@ -137,7 +138,7 @@ export function Composer({ stack, setStack, tr, onMerged }: {
       <div className="cmp-list">
         {[...stack].reverse().map((s) => (
           <div key={s.id} className={`cmp-item ${s.id === sel ? 'on' : ''}`} onClick={() => setSel(s.id)}>
-            <img src={`studio://renders/${s.render.id}/${s.render.files[0]}`} alt="" />
+            <img src={mediaUrl(`studio://renders/${s.render.id}/${s.render.files[0]}`)} alt="" />
             <span className="grow mm-ln">{s.render.label}</span>
             <button className={`mm-tg ${s.visible ? '' : 'off'}`} title={tr('Show', 'Afficher')} onClick={(e) => { e.stopPropagation(); set(s.id, { visible: !s.visible }) }}>👁</button>
             <button className="mm-tg" title={tr('Up', 'Monter')} onClick={(e) => { e.stopPropagation(); const i = stack.indexOf(s); if (i < stack.length - 1) { const a = [...stack]; [a[i], a[i + 1]] = [a[i + 1], a[i]]; setStack(a) } }}>▲</button>

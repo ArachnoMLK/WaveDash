@@ -2,6 +2,7 @@
 import type { Dict } from './index'
 
 const zh: Dict = {
+  "window.minimize": "最小化", "window.maximize": "最大化", "window.restore": "还原", "window.close": "关闭",
   "nav.overview": "概览",
   "nav.settings": "设置",
   "platform.youtube": "YouTube",

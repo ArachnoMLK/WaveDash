@@ -5,6 +5,7 @@ import { AddAccountDialog } from './components/AddAccountDialog'
 import { Route, Sidebar, visibleNav } from './components/Sidebar'
 import { useApp } from './lib/AppContext'
 import { Celebration } from './components/Celebration'
+import { TitleBar } from './components/TitleBar'
 import { Goals } from './pages/Goals'
 import { PluginPage } from './pages/PluginPage'
 import { PluginsPage } from './pages/PluginsPage'
@@ -57,7 +58,7 @@ export function App(): JSX.Element {
       {bg && <div className="bg-layer" style={bg} />}
       {bg && settings.bgMode === 'image' && <div className="bg-dim" style={{ background: `rgba(0,0,0,${settings.bgDim / 100})` }} />}
       {settings.ambient && !bg && <div className="ambient"><i /><i /></div>}
-      <div className="titlebar" />
+      <TitleBar />
       <div className="shell">
         <Sidebar route={current} onRoute={setRoute} />
         {/* key = page change: the block is recreated and replays its CSS appearance */}

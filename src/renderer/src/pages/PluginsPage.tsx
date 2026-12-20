@@ -94,7 +94,7 @@ export function PluginsPage({ openPath, onOpenHandled }: { openPath: string | nu
 
   return (
     <div onDragOver={(e) => { e.preventDefault(); setDragging(true) }} onDragLeave={() => setDragging(false)}
-      onDrop={(e) => { e.preventDefault(); setDragging(false); const f = e.dataTransfer.files[0]; if (f) setInstallPath(window.api.pathForFile(f)) }}>
+      onDrop={(e) => { e.preventDefault(); setDragging(false); void window.api.pathsForFiles(Array.from(e.dataTransfer.files).slice(0, 1)).then(([p]) => { if (p) setInstallPath(p) }) }}>
       <div className="page-head">
         <div className="grow"><h1>{t('plugins.title')}</h1><div className="muted small">{t('plugins.drop')}</div></div>
         <button className="btn primary" onClick={() => void pick()}>{t('plugins.install')}</button>

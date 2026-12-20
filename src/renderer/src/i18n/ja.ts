@@ -2,6 +2,7 @@
 import type { Dict } from './index'
 
 const ja: Dict = {
+  "window.minimize": "最小化", "window.maximize": "最大化", "window.restore": "元に戻す", "window.close": "閉じる",
   "nav.overview": "概要",
   "nav.settings": "設定",
   "platform.youtube": "YouTube",

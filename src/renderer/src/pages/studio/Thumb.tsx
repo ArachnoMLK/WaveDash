@@ -1,5 +1,6 @@
 // Render thumbnail: still image computed when it becomes visible, animation played when hovering the card.
 import { useEffect, useRef, useState } from 'react'
+import { mediaUrl } from '../../lib/media'
 import type { StudioRenderRequest } from '@shared/studio'
 
 const studio = window.api.studio
@@ -16,7 +17,7 @@ export function Thumb({ req, animate = true }: { req: StudioRenderRequest; anima
     const io = new IntersectionObserver((entries) => {
       if (!entries.some((e) => e.isIntersecting)) return
       io.disconnect()
-      void studio.thumb(req).then((s) => { if (alive) setSrc(s ?? '') })
+      void studio.thumb(req).then((s) => { if (alive) setSrc(s ? mediaUrl(s) : '') })
     })
     io.observe(el)
     return () => { alive = false; io.disconnect() }
@@ -32,7 +33,7 @@ export function Thumb({ req, animate = true }: { req: StudioRenderRequest; anima
       timer = setTimeout(() => {
         void studio.preview(req).then((p) => {
           if (!on || !p || p.files.length < 2) return
-          const urls = p.files.map((f) => p.base + f)
+          const urls = p.files.map((f) => mediaUrl(p.base + f))
           urls.forEach((u) => { const im = new Image(); im.src = u })
           let i = 0
           loop = setInterval(() => { i = (i + 1) % urls.length; setFrame(urls[i]) }, 1000 / 24)

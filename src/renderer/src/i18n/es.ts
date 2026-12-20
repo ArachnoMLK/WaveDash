@@ -2,6 +2,7 @@
 import type { Dict } from './index'
 
 const es: Dict = {
+  "window.minimize": "Minimizar", "window.maximize": "Maximizar", "window.restore": "Restaurar", "window.close": "Cerrar",
   "nav.overview": "Resumen",
   "nav.settings": "Ajustes",
   "platform.youtube": "YouTube",
