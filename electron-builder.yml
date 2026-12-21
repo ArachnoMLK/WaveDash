@@ -1,11 +1,9 @@
+# Installer only (see tools/dist.mjs): the application contains no Electron. Same identity as version 1, so that it installs over it.
 appId: app.wavedash.desktop
 productName: WaveDash
+electronVersion: 33.2.0   # asked for by electron-builder, not used
+npmRebuild: false
 directories: { buildResources: resources, output: dist }
-files: ["out/**/*", "package.json"]
-asarUnpack: ["node_modules/ffmpeg-static/**"]                  # Studio ffmpeg: an executable cannot run from inside the asar archive
-extraResources:
-  - { from: resources, to: resources }                         # icons read at runtime (system tray)
-  - { from: examples, to: plugins, filter: ['*.wdsh'] }        # plugins bundled with the app
 fileAssociations:
   - ext: wdsh
     name: Plugin WaveDash
@@ -21,5 +19,5 @@ nsis:
   createDesktopShortcut: true
   shortcutName: WaveDash
 publish:
-  provider: github   # read by electron-updater
+  provider: github   # writes latest.yml, read by the application to update itself
   releaseType: release   # publishes the Release directly (otherwise it stays a draft and the app cannot see it)

@@ -17,6 +17,21 @@ pub fn detect_lang<S: AsRef<str>>(preferred: &[S]) -> &'static str {
 }
 fn idx(lang: &str) -> usize { LANGS.iter().position(|l| *l == lang).unwrap_or(0) }
 
+/// Shown at startup when Microsoft WebView2, which displays the interface, is missing.
+pub fn webview_missing(lang: &str) -> &'static str {
+    [
+        "WaveDash needs Microsoft Edge WebView2, a free Windows component that is missing on this PC. Open its download page?",
+        "WaveDash a besoin de Microsoft Edge WebView2, un composant gratuit de Windows absent de ce PC. Ouvrir sa page de téléchargement ?",
+        "WaveDash necesita Microsoft Edge WebView2, un componente gratuito de Windows que falta en este PC. ¿Abrir su página de descarga?",
+        "O WaveDash precisa do Microsoft Edge WebView2, um componente gratuito do Windows ausente neste PC. Abrir a página de download?",
+        "WaveDash benötigt Microsoft Edge WebView2, eine kostenlose Windows-Komponente, die auf diesem PC fehlt. Downloadseite öffnen?",
+        "WaveDash richiede Microsoft Edge WebView2, un componente gratuito di Windows assente su questo PC. Aprire la pagina di download?",
+        "WaveDash には Microsoft Edge WebView2（無料の Windows コンポーネント）が必要ですが、この PC にはありません。ダウンロードページを開きますか？",
+        "WaveDash 需要 Microsoft Edge WebView2（免费的 Windows 组件），但此电脑上没有安装。是否打开下载页面？",
+        "يحتاج WaveDash إلى Microsoft Edge WebView2، وهو مكوّن مجاني من Windows غير موجود على هذا الكمبيوتر. هل تريد فتح صفحة التنزيل؟",
+    ][idx(lang)]
+}
+
 /// Number with at most one decimal, as `Intl.NumberFormat(locale, { maximumFractionDigits: 1 })`.
 pub fn fmt_num(n: f64, lang: &str) -> String {
     let (group, dec, min_group) = match lang {

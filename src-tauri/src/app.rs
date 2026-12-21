@@ -319,6 +319,11 @@ fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
 }
 
 pub fn run() {
+    // Part of Windows 11 and of up-to-date Windows 10, but it can be missing from others.
+    if tauri::webview_version().is_err() {
+        if system::ask(labels::webview_missing(labels::detect_lang(&system::languages()))) { system::open_url("https://developer.microsoft.com/microsoft-edge/webview2/consumer/") }
+        return;
+    }
     let mut b = tauri::Builder::default().plugin(tauri_plugin_dialog::init());
     // Only one instance at a time (tests with their own data folder excepted).
     if test_folder().is_none() {

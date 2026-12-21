@@ -2,8 +2,10 @@
 
 A Windows dashboard for your **YouTube, Brawlhalla, TikTok and Discord** stats, and anything a plugin can read.
 
-Electron · React · TypeScript · SQLite · ECharts. Grey/black/white design, frosted glass, dark and light themes, 9 languages.
+Rust (Tauri) · React · SQLite · ECharts. Grey/black/white design, frosted glass, dark and light themes, 9 languages.
 
+> **Version 2.0.0**: WaveDash is rewritten in **Rust**. Same pages, data, keys and plugins; the interface is now displayed by Windows' own WebView2 instead of a bundled browser, and the Studio's render engine no longer needs .NET and draws many times faster. Version 1 updates to it on its own.
+>
 > **Version 1.9.0**: the replay player installs from the Replays tab: **Install the player** copies your own Steam Brawlhalla (about 1.5 GB, never modified) and runs it on WaveDash's harness, without any extra download or SDK. It plays the replays of the copied game version (11.01 for now).
 >
 > **Version 1.8.0**: the Brawlhalla Replays page gets two tabs, **Statistics** and **Replays**. Clicking a game's map opens the **replay player**, a copy of the game kept preloaded in the background (4 frames per second while hidden), so a replay opens in about 0.2 s; side arrows and the ← → keys switch to the previous / next replay.
@@ -30,7 +32,7 @@ Electron · React · TypeScript · SQLite · ECharts. Grey/black/white design, f
 - **Silent automatic updates** from GitHub Releases (installer checked with SHA-512).
 
 ## Languages
-English, Français, Español, Português (Brasil), Deutsch, Italiano, 日本語, 中文（简体） and العربية. On first launch WaveDash picks the first supported language in the Windows language list (English otherwise); the choice can be changed in Settings › Appearance. Interface texts live in `src/renderer/src/i18n/` (`en` is the reference; `npm test` checks that every language has every text with the same `{variables}`). Notification texts and the PDF report use `src/shared/labels.ts`.
+English, Français, Español, Português (Brasil), Deutsch, Italiano, 日本語, 中文（简体） and العربية. On first launch WaveDash picks the first supported language in the Windows language list (English otherwise); the choice can be changed in Settings › Appearance. Interface texts live in `src/renderer/src/i18n/` (`en` is the reference; `npm test` checks that every language has every text with the same `{variables}`). Notification texts and the PDF report use `src-tauri/src/labels.rs`.
 
 ## `.wdsh` plugins
 A plugin adds a data source. It runs in a **QuickJS sandbox**, inside a **separate process**: it only sees what its declared permissions allow (network domains, one read-only folder) and cannot freeze the interface. Full guide: [docs/PLUGINS.md](docs/PLUGINS.md).
@@ -52,12 +54,12 @@ Renders read straight from the installed game files (nothing is downloaded):
 - **Exports**: transparent GIF, APNG, WebM and MOV, MP4 on a green background (CapCut), or PNG frames.
 - Game **assets** (banners, avatars, sprites, backgrounds, map art, images) and **music** (Wwise → MP3).
 
-Rendering is done by `BrawlRender.exe`, a .NET engine from the BrawlStudio repository based on [WallyAnmRenderer](https://github.com/allhailcheese/WallyAnmRenderer) (MIT). Before `npm run dev` or `npm run dist`, put BrawlStudio next to WaveDash (`git clone --recurse-submodules`) and run `npm run studio:engine` (.NET 8 SDK required): the engine and vgmstream are copied to `resources/studio/` (not versioned). Without them, the Studio page simply says the engine is missing.
+Rendering is done by `BrawlRender.exe`, a Rust engine from the BrawlStudio repository that follows the logic of [WallyAnmRenderer](https://github.com/allhailcheese/WallyAnmRenderer) (MIT). Before `npm run dev` or `npm run dist`, put BrawlStudio next to WaveDash and run `npm run studio:engine`: the engine and vgmstream are copied to `resources/studio/` (not versioned). Without them, the Studio page simply says the engine is missing.
 
 Published installers include the engine: the *Release* workflow downloads the `studio-engine.zip` archive from the `studio-engine-rN` pre-release named by `STUDIO_ENGINE_TAG` in `.github/workflows/release.yml` (pre-releases are ignored by automatic updates). To publish a new engine: `npm run studio:engine`, zip the content of `resources/studio/` as `studio-engine.zip`, publish it in a new `studio-engine-rN` pre-release, then put that name in `STUDIO_ENGINE_TAG`.
 
 ## Install
-Download `WaveDash-Setup-x.y.z.exe` from the **Releases** tab. The installer is **not signed**: SmartScreen shows "unknown publisher" on first launch ("More info" › "Run anyway").
+Download `WaveDash-Setup-x.y.z.exe` from the **Releases** tab. The installer is **not signed**: SmartScreen shows "unknown publisher" on first launch ("More info" › "Run anyway"). WaveDash needs Microsoft Edge WebView2, already part of Windows 11 and of up-to-date Windows 10; it says so at startup if it is missing.
 
 ## API keys (Settings › Connected accounts, encrypted with Windows DPAPI)
 | Source | What you need | Limits |
@@ -70,23 +72,26 @@ Download `WaveDash-Setup-x.y.z.exe` from the **Releases** tab. The installer is 
 Keys are never written in plain text, never committed, and never sent back to the interface. Instagram is not supported (no API for personal accounts).
 
 ## Development
+[Rust](https://rustup.rs) and Node 20 or newer are required.
 ```bash
 npm install
-npm run dev        # app with hot reload
-npm run typecheck  # type check
-npm test           # automated tests (sandbox, network, files, ZIP, database, bundled plugins, translations)
+npm run dev        # app with hot reload of the interface
+npm run typecheck  # type check of the interface
+npm run build:ui   # interface, included in the program (needed once before the tests)
+npm test           # automated tests (translations, sandbox, network, files, ZIP, database, bundled plugins)
 npm run dist       # installer in /dist (on Windows)
 ```
-Every push to GitHub runs the *Tests* workflow (types and tests). To release a version: bump `package.json`, then `git tag vX.Y.Z && git push origin vX.Y.Z`; the *Release* workflow runs the tests again, then builds and publishes the installer.
+Every push to GitHub runs the *Tests* workflow (types and tests). To release a version: bump `package.json`, `src-tauri/tauri.conf.json` and `src-tauri/Cargo.toml`, then `git tag vX.Y.Z && git push origin vX.Y.Z`; the *Release* workflow runs the tests again, then builds and publishes the installer.
+
+The installer is made by electron-builder for its NSIS script only (there is no Electron inside): it replaces version 1 in place, and `latest.yml` keeps the same format.
 
 ## Structure
 ```
-src/main        Main process: SQLite database, secrets, scheduler, providers (providers/), plugins (plugins/), Studio (studio/), IPC
-src/preload     Secure bridge exposed to the interface
+src-tauri       Rust core: SQLite database, secrets, scheduler, providers, plugins (plugins/), Studio (studio/), window, updates
 src/renderer    React interface (pages/, components/, lib/, i18n/)
-src/shared      Shared types, labels and plugin validation
+src/shared      Types and texts shared by the pages, plugin schema
 examples        Bundled plugins
-tests           Automated tests (npm test)
+tools           Installer, Studio engine, plugin packing, translation check
 docs            Plugin guide, replay player study
 ```
 

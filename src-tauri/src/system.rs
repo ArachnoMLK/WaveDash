@@ -4,7 +4,7 @@ use std::path::Path;
 use windows::core::{w, HSTRING, PCWSTR, PWSTR};
 use windows::Win32::Globalization::{GetUserPreferredUILanguages, MUI_LANGUAGE_NAME};
 use windows::Win32::UI::Shell::{SetCurrentProcessExplicitAppUserModelID, ShellExecuteW};
-use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
+use windows::Win32::UI::WindowsAndMessaging::{MessageBoxW, IDYES, MB_ICONINFORMATION, MB_YESNO, SW_SHOWNORMAL};
 use winreg::enums::HKEY_CURRENT_USER;
 use winreg::RegKey;
 
@@ -49,6 +49,9 @@ fn shell_open(target: &HSTRING) { unsafe { ShellExecuteW(None, w!("open"), targe
 /// Web page in the user's browser; anything other than http(s) is refused.
 pub fn open_url(url: &str) { if url.starts_with("https://") || url.starts_with("http://") { shell_open(&HSTRING::from(url)) } }
 pub fn open_folder(p: &Path) { if p.is_dir() { shell_open(&HSTRING::from(p)) } }
+
+/// Question in a plain Windows box, for when the interface cannot be shown.
+pub fn ask(text: &str) -> bool { unsafe { MessageBoxW(None, &HSTRING::from(text), w!("WaveDash"), MB_YESNO | MB_ICONINFORMATION) == IDYES } }
 
 /// Windows notification; a click runs `on_click`.
 pub fn notify(title: &str, body: &str, silent: bool, on_click: impl Fn() + Send + 'static) {

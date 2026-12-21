@@ -1,5 +1,5 @@
-# Checks every push: types and automated tests (sandbox, network, files, ZIP, database, bundled plugins).
-# Tests run in Electron in Node mode, on Windows like the app. Without a replay folder, the real-replay test is skipped.
+# Checks every push: types and texts of the interface, tests of the core (sandbox, network, files, ZIP, database, bundled plugins).
+# Without a replay folder, the real-replay test is skipped.
 name: Tests
 on:
   push:
@@ -11,8 +11,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 20 }
+        with: { node-version: 22 }
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: src-tauri }
       - run: npm install --no-audit --no-fund
       - run: npm run typecheck
+      - run: npm run build:ui   # included in the program when it is compiled
       - run: npm test
-        timeout-minutes: 20
+        timeout-minutes: 30

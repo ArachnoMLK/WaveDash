@@ -319,7 +319,7 @@ export interface WaveApi {
   replayPlayer: ReplayPlayerApi
 }
 
-/** Brawlhalla replay player (the real game, preloaded hidden): see src/main/replayPlayer.ts. */
+/** Brawlhalla replay player (the real game, preloaded hidden): see src-tauri/src/player.rs. */
 export interface ReplayPlayerStatus {
   state: 'off' | 'missing' | 'installing' | 'loading' | 'ready' | 'error'
   /** In state missing: 'unsupported' (game version not supported yet), 'not-game' (folder is not Brawlhalla) or a message. */
