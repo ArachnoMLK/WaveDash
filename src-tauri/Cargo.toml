@@ -1,6 +1,6 @@
 [package]
 name = "wavedash"
-version = "2.0.0"
+version = "2.0.1"
 description = "Windows dashboard for YouTube, Brawlhalla, TikTok and Discord stats, with sandboxed plugins and a Brawlhalla Studio"
 authors = ["WaveDash"]
 license = "MIT"
@@ -43,7 +43,7 @@ ed25519-dalek = "3.0.0"
 reqwest = { version = "0.13.5", default-features = false, features = ["blocking", "native-tls", "json"] }
 tokio = { version = "1", features = ["rt-multi-thread", "net", "time"] }
 # Same versions as Tauri and wry.
-windows = { version = "0.62.2", features = ["Win32_Foundation", "Win32_Globalization", "Win32_Security_Cryptography", "Win32_System_Threading", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+windows = { version = "0.62.2", features = ["Win32_Foundation", "Win32_Globalization", "Win32_Graphics_Dwm", "Win32_UI_Controls", "Win32_Security_Cryptography", "Win32_System_Threading", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
 webview2-com = "0.39.1"
 
 # Copy of rquickjs-sys 0.15.0 (Windows files only) with one fix in quickjs.c, getTimezoneOffset(): on Windows, dates were

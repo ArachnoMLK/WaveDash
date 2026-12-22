@@ -67,7 +67,10 @@ pub fn apply_settings(s: &Settings) {
     if APP.get().is_none() { return }                     // unit tests
     if let Some(w) = window() {
         let _ = w.set_theme(Some(theme(s)));
-        if system::has_native_glass() { let _ = w.set_effects(effects(s)); }
+        if system::has_native_glass() {
+            let _ = w.set_effects(effects(s));
+            if let Ok(h) = w.hwnd() { system::extend_frame(h, material(s) != "none") }
+        }
         let _ = w.set_background_color(Some(background(s)));
     }
     if let (Some(t), Ok(m)) = (lock(&TRAY).as_ref(), tray_menu(s.text("lang"))) { let _ = t.set_menu(Some(m)); }
@@ -110,11 +113,17 @@ pub fn window_command(name: &str) -> Value {
 
 /// Windows makes the material (Mica/Acrylic) of a maximized window opaque. "See the desktop in full screen" option: the
 /// window then fills the whole work area without being maximized; maximizing again restores the previous size.
+/// Bounds of the page itself: the window has invisible resize borders around it, which must stay off the work area.
 type Bounds = (PhysicalPosition<i32>, PhysicalSize<u32>);
 #[derive(Default)]
 struct Placement { normal: Option<Bounds>, before: Option<Bounds>, maximized: bool }
 static PLACEMENT: Mutex<Placement> = Mutex::new(Placement { normal: None, before: None, maximized: false });
-fn bounds(w: &WebviewWindow) -> Option<Bounds> { Some((w.outer_position().ok()?, w.inner_size().ok()?)) }
+fn bounds(w: &WebviewWindow) -> Option<Bounds> { Some((w.inner_position().ok()?, w.inner_size().ok()?)) }
+fn place(w: &WebviewWindow, (pos, size): Bounds) {
+    let (Ok(outer), Ok(inner)) = (w.outer_position(), w.inner_position()) else { return };
+    let _ = w.set_position(PhysicalPosition::new(pos.x + outer.x - inner.x, pos.y + outer.y - inner.y));
+    let _ = w.set_size(size);
+}
 fn moved(w: &WebviewWindow) {
     if w.is_minimized().unwrap_or(false) { return }
     let max = w.is_maximized().unwrap_or(false);
@@ -134,7 +143,7 @@ fn moved(w: &WebviewWindow) {
         let _ = w.unmaximize();
         // Windows restores the previous size right after leaving the maximized state: resize afterwards.
         std::thread::sleep(Duration::from_millis(60));
-        if let Some((pos, size)) = target { let _ = w.set_position(pos); let _ = w.set_size(size); }
+        if let Some(b) = target { place(&w, b) }
     });
 }
 
@@ -153,6 +162,7 @@ fn create_window(app: &AppHandle) -> tauri::Result<()> {
     if let Some(e) = effects(&s) { b = b.effects(e) }
     let w = b.build()?;
     let _ = w.set_min_size(Some(LogicalSize::new(980.0, 640.0)));
+    if let (true, Ok(h)) = (system::has_native_glass() && material(&s) != "none", w.hwnd()) { system::extend_frame(h, true) }
     dropped_files(&w);
     let x = w.clone();
     w.on_window_event(move |e| match e {

@@ -50,6 +50,15 @@ fn shell_open(target: &HSTRING) { unsafe { ShellExecuteW(None, w!("open"), targe
 pub fn open_url(url: &str) { if url.starts_with("https://") || url.starts_with("http://") { shell_open(&HSTRING::from(url)) } }
 pub fn open_folder(p: &Path) { if p.is_dir() { shell_open(&HSTRING::from(p)) } }
 
+/// Lets the window material (Mica/Acrylic) show through the whole page, as Electron did: Windows only draws it in the
+/// window frame, which is extended here to the full window.
+pub fn extend_frame(hwnd: windows::Win32::Foundation::HWND, on: bool) {
+    use windows::Win32::Graphics::Dwm::DwmExtendFrameIntoClientArea;
+    use windows::Win32::UI::Controls::MARGINS;
+    let m = if on { -1 } else { 0 };
+    unsafe { let _ = DwmExtendFrameIntoClientArea(hwnd, &MARGINS { cxLeftWidth: m, cxRightWidth: m, cyTopHeight: m, cyBottomHeight: m }); }
+}
+
 /// Question in a plain Windows box, for when the interface cannot be shown.
 pub fn ask(text: &str) -> bool { unsafe { MessageBoxW(None, &HSTRING::from(text), w!("WaveDash"), MB_YESNO | MB_ICONINFORMATION) == IDYES } }
 

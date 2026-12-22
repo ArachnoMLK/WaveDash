@@ -1,7 +1,7 @@
 {
   "name": "wavedash",
   "productName": "WaveDash",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Windows dashboard for YouTube, Brawlhalla, TikTok and Discord stats, with sandboxed plugins and a Brawlhalla Studio",
   "author": "WaveDash",
   "license": "MIT",

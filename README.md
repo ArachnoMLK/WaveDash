@@ -4,6 +4,8 @@ A Windows dashboard for your **YouTube, Brawlhalla, TikTok and Discord** stats, 
 
 Rust (Tauri) · React · SQLite · ECharts. Grey/black/white design, frosted glass, dark and light themes, 9 languages.
 
+> **Version 2.0.1**: the window material (Mica/Acrylic) shows through the page again, and "See the desktop in full screen" no longer pushes the window 7 pixels off the screen.
+>
 > **Version 2.0.0**: WaveDash is rewritten in **Rust**. Same pages, data, keys and plugins; the interface is now displayed by Windows' own WebView2 instead of a bundled browser, and the Studio's render engine no longer needs .NET and draws many times faster. Version 1 updates to it on its own.
 >
 > **Version 1.9.0**: the replay player installs from the Replays tab: **Install the player** copies your own Steam Brawlhalla (about 1.5 GB, never modified) and runs it on WaveDash's harness, without any extra download or SDK. It plays the replays of the copied game version (11.01 for now).
