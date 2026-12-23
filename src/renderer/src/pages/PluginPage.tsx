@@ -85,6 +85,9 @@ export function PluginPage({ accountId }: { accountId: number }): JSX.Element {
   const [playId, setPlayId] = useState<string | null>(null)
   const [edge, setEdge] = useState<'first' | 'last' | null>(null)
   useEffect(() => { setPlayId(null); setEdge(null) }, [accountId])
+  // The list of replays is on screen: the engine gets ready so that the first one opens faster.
+  const listed = !!m?.replays && tab === 'replays'
+  useEffect(() => { if (listed) void window.api.replay.warm() }, [listed])
 
   useEffect(() => {
     if (!m) return

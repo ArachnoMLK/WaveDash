@@ -316,10 +316,42 @@ export interface WaveApi {
   getUpdateStatus(): Promise<UpdateStatus>
   onUpdateStatus(cb: (s: UpdateStatus) => void): () => void
   studio: StudioApi
+  replay: ReplayApi
   replayPlayer: ReplayPlayerApi
 }
 
-/** Brawlhalla replay player (the real game, preloaded hidden): see src-tauri/src/player.rs. */
+/** Replay player that does not start the game: see src-tauri/src/replay.rs. */
+export interface ReplayGames {
+  /** Version of the Steam game, null when it is missing or newer than this WaveDash. */
+  steam: string | null
+  /** Versions that still play after the next Brawlhalla patch. */
+  kept: string[]
+  /** Bytes needed to keep the Steam version, 0 when it is kept already. */
+  size: number
+  /** Copy under way: 0 to 1. */
+  keeping: number | null
+}
+/** `error`: 'game' (no copy of the game `version` it needs), 'file', 'given up' (another replay was opened), or why the
+ *  simulator refuses it ('patch', 'build', 'mode', 'settings', 'bots', 'legends', 'empty', 'length'). */
+export type ReplayFilm = { ok: true; film: number; images: number; sounds: number; same: boolean | null } | { ok: false; error: string; detail?: string; version?: string | null }
+export interface ReplayApi {
+  status(): Promise<ReplayGames>
+  /** Gets the engine ready: the first replay opens faster. */
+  warm(): Promise<void>
+  /** Makes the film of a replay (item id = file name), served as http://film.localhost/<film>/json, /image/<n>, /sound/<n>. */
+  open(accountId: number, file: string, sound: boolean): Promise<ReplayFilm>
+  /** The music of its map: a file of film.localhost that goes round from `start` for `length` seconds. */
+  tune(accountId: number, file: string): Promise<{ ok: boolean; error?: string; file?: string; start?: number; length?: number }>
+  /** The engine leaves a few minutes later unless another replay is opened. */
+  close(): Promise<void>
+  /** Copies what the player reads in the Steam game, so that its replays survive the next patch. */
+  keep(): Promise<{ ok: boolean; error?: string }>
+  /** Asks for the folder of another copy of the game. */
+  add(): Promise<{ ok: boolean; error?: string }>
+  onStatus(cb: (s: { keeping: number | null }) => void): () => void
+}
+
+/** Second player, for what the simulator refuses (the real game, run hidden): see src-tauri/src/player.rs. */
 export interface ReplayPlayerStatus {
   state: 'off' | 'missing' | 'installing' | 'loading' | 'ready' | 'error'
   /** Why an install was refused: 'unsupported' (game version not supported yet), 'other-version' (the Steam game is not the
@@ -341,6 +373,8 @@ export interface ReplayPlayerStatus {
 export interface ReplayPlayerRect { x: number; y: number; width: number; height: number }
 export interface ReplayPlayerApi {
   status(): Promise<ReplayPlayerStatus>
+  /** Starts the game copy, hidden (it is not started before it is needed). */
+  start(): Promise<ReplayPlayerStatus>
   /** Opens a file of a plugin account (item id = file name). Errors 'version-missing' (that player can be installed) and
    *  'version-unsupported' come with the `version` the replay needs. ok during a version switch: the state goes through
    *  loading, then ask again. */

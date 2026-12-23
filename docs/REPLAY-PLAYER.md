@@ -1,4 +1,13 @@
-# Brawlhalla replay "video" player: feasibility study
+# Brawlhalla replay player
+
+> **Since 2.2.0 (December 2026), option C below exists.** `ReplayEngine.exe` simulates the match and turns it into a "film";
+> `src-tauri/src/replay.rs` runs it and serves the film, `src/renderer/src/lib/matchPlayer.js` draws it with WebGL.
+> The engine is built apart (`npm run replay:engine`), like the Studio's: this repository holds no rule nor data of the game.
+> It reads the user's own files, never writes in the game folder, and refuses what it does not know (new patches, bots, some
+> modes) instead of showing something wrong. `player.rs` runs a copy of the real game for those matches.
+> The study that follows is kept as it was written.
+
+# Feasibility study
 
 > Study from 2026-10-16, installed patch 11.00. No code shipped in WaveDash.
 > **[V]** = verified during the study (file read, code read, command run).

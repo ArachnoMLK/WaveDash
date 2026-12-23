@@ -2,7 +2,7 @@
 use crate::plugins::{isolated, manager};
 use crate::settings::{Read, Settings};
 use crate::util::{self, dirs, lock, Dirs};
-use crate::{db, events, ipc, labels, migrations, pdf, player, scheduler, studio, system, updater};
+use crate::{db, events, ipc, labels, migrations, pdf, player, replay, scheduler, studio, system, updater};
 use serde_json::{json, Value};
 use std::io::{Read as _, Seek, SeekFrom};
 use std::path::PathBuf;
@@ -284,6 +284,7 @@ fn close_everything() {
     isolated::stop();
     studio::stop();
     player::stop();
+    replay::stop();
     db::close();
     updater::install_on_quit();
 }
@@ -312,8 +313,6 @@ fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
     std::thread::spawn(scheduler::refresh_all);
     scheduler::start();
     studio::start();
-    // The replay player preloads in the background (hidden, a few frames per second) so replays open fast.
-    std::thread::spawn(player::start);
     updater::start();
     // Silent plugin updates from the catalog when the permissions are identical, at startup then every 3 h: a plugin
     // published to the catalog arrives without restarting the app.
@@ -343,6 +342,10 @@ pub fn run() {
         }));
     }
     b.register_asynchronous_uri_scheme_protocol("studio", |_, req, out| { std::thread::spawn(move || out.respond(serve(&req))); })
+        .register_asynchronous_uri_scheme_protocol("film", |_, req, out| { std::thread::spawn(move || {
+            let b = Response::builder().header(header::ACCESS_CONTROL_ALLOW_ORIGIN, "*");
+            out.respond(match replay::serve(req.uri().path()) { Some((t, d)) => b.header(header::CONTENT_TYPE, t).body(d), None => b.status(StatusCode::NOT_FOUND).body(vec![]) }.unwrap_or_default());
+        }); })
         .invoke_handler(tauri::generate_handler![api, api_files])
         .setup(|app| setup(app.handle()))
         .build(tauri::generate_context!())

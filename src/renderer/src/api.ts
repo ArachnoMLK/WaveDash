@@ -128,8 +128,19 @@ const api: WaveApi = {
     saveProject: (json, path) => call('studio:saveProject', json, path),
     openProject: () => call('studio:openProject')
   },
+  replay: {
+    status: () => call('replay:status'),
+    warm: () => call('replay:warm'),
+    open: (accountId, file, sound) => call('replay:open', accountId, file, sound),
+    tune: (accountId, file) => call('replay:tune', accountId, file),
+    close: () => call('replay:close'),
+    keep: () => call('replay:keep'),
+    add: () => call('replay:add'),
+    onStatus: (cb) => on('replay:status', cb)
+  },
   replayPlayer: {
     status: () => call('replayPlayer:status'),
+    start: () => call('replayPlayer:start'),
     open: (accountId, file) => call('replayPlayer:open', accountId, file),
     place: (rect) => call('replayPlayer:place', rect),
     close: () => call('replayPlayer:close'),

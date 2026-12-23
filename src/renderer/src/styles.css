@@ -330,6 +330,18 @@ details.rule[open] > summary { margin-bottom: 4px; }
 .replay-msg { text-align: center; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 20px; }
 .replay-progress { width: min(360px, 80%); height: 6px; border-radius: 3px; background: var(--line, rgba(255,255,255,.12)); overflow: hidden; }
 .replay-progress > div { height: 100%; background: var(--fg); transition: width .25s; }
+.replay-box canvas { display: block; cursor: pointer; }
+.replay-keep { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--ctrl); }
+.replay-bar { display: flex; align-items: center; gap: 12px; }
+.replay-bar.off { opacity: .4; pointer-events: none; }
+.replay-bar label { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.replay-bar input[type="range"] { width: 76px; }
+.replay-bar select { width: auto; }
+.replay-play { min-width: 84px; }
+.replay-line { position: relative; flex: 1; min-width: 90px; height: 26px; border-radius: 6px; background: var(--ctrl); border: 1px solid var(--line); cursor: pointer; touch-action: none; direction: ltr; }
+.replay-line i { position: absolute; top: 3px; bottom: 3px; width: 3px; margin-left: -1px; border-radius: 2px; }
+.replay-hand { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--fg); pointer-events: none; }
+.replay-time { min-width: 84px; text-align: center; font-variant-numeric: tabular-nums; }
 .replay-arrow { width: 44px; flex-shrink: 0; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--ctrl); color: var(--fg); font: inherit; font-size: 28px; cursor: pointer;
   transition: background .3s var(--ease), opacity .3s var(--ease); }
 .replay-arrow:hover:not(:disabled) { background: var(--ctrl-hover); }

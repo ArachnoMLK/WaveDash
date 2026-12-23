@@ -14,6 +14,7 @@ pub mod migrations;
 pub mod milestones;
 pub mod pdf;
 pub mod player;
+pub mod replay;
 pub mod plugins;
 pub mod providers;
 pub mod scheduler;

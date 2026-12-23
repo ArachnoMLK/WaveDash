@@ -3,7 +3,7 @@
 use crate::db;
 use crate::settings::sanitize_theme;
 use crate::util::{self, b64, dirs, ext_of, js_string_or_empty, now_ms, read_small, safe_file_name, APP_VERSION};
-use crate::{app, bank, dialogs, events, export, legacy, milestones, player, providers, scheduler, secrets, studio, system, updater};
+use crate::{app, bank, dialogs, events, export, legacy, milestones, player, providers, replay, scheduler, secrets, studio, system, updater};
 use crate::plugins::{catalog, manager};
 use serde_json::{json, Map, Value};
 use std::fs;
@@ -100,6 +100,7 @@ pub fn dispatch(channel: &str, a: Vec<Value>) -> Res {
     let n = |i: usize| v(i).as_f64().or_else(|| v(i).as_str().and_then(|s| s.parse().ok())).unwrap_or(0.0);
     let id = n(0) as i64;
     if let Some(x) = channel.strip_prefix("studio:") { return studio::handle(x, &a) }
+    if let Some(x) = channel.strip_prefix("replay:") { return replay::handle(x, &a) }
     if let Some(x) = channel.strip_prefix("replayPlayer:") { return player::handle(x, &a) }
     Ok(match channel {
         "app:info" => json!({ "version": APP_VERSION, "nativeGlass": system::has_native_glass(), "encryptionAvailable": true }),

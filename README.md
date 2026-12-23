@@ -4,6 +4,8 @@ A Windows dashboard for your **YouTube, Brawlhalla, TikTok and Discord** stats, 
 
 Rust (Tauri) · React · SQLite · ECharts. Grey/black/white design, frosted glass, dark and light themes, 9 languages.
 
+> **Version 2.2.0**: replays now play **without starting Brawlhalla**. WaveDash has its own player: a simulator written in Rust replays the inputs of the `.replay` file step by step, and the page draws the match with the game's own animations, skins, effects, sounds and music, read in your copy of the game (nothing is shipped or modified). Nothing to install; a replay opens in 2 to 5 s, plays at the refresh rate of the screen, and can be seeked freely from the 3-2-1-BRAWL to the last words of the announcer. Versions 11.00, 11.01 and 11.02 (since 12 December). Out of 1,675 test replays, 1,673 end with exactly the KOs or goals of their file; the two others are damaged files. **Keep** copies the files the player needs, so that today's replays still play after the next Brawlhalla patch. The former player, which runs a copy of the game, only starts for the match types the simulator does not know yet.
+>
 > **Version 2.1.0**: the replay player reads Brawlhalla **11.02** replays as well as 11.01. Both versions can be installed side by side and WaveDash picks the one each replay needs (switching takes 40 to 50 s). A clear message says when a version is missing or not supported, and a replay can be opened even when its map has no picture.
 >
 > **Version 2.0.1**: the window material (Mica/Acrylic) shows through the page again, and "See the desktop in full screen" no longer pushes the window 7 pixels off the screen.

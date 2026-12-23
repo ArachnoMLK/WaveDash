@@ -28,5 +28,7 @@ mkdirSync(join(app, 'resources', 'resources', 'studio'), { recursive: true })
 for (const f of ['ffmpeg.exe', 'ffmpeg.exe.LICENSE']) copyFileSync(join(ffmpeg, f), join(app, 'resources', 'resources', 'studio', f))
 if (!existsSync(join(app, 'resources', 'resources', 'studio', 'engine', 'BrawlRender.exe'))) console.warn('Studio engine missing (npm run studio:engine): the installer is built without it.')
 
+if (!existsSync(join(app, 'resources', 'resources', 'replay-engine', 'ReplayEngine.exe'))) throw new Error('Replay engine missing: npm run replay:engine')
+
 const options = process.argv.slice(2)
 node('electron-builder/cli.js', '--win', 'nsis', '--prepackaged', app, ...(options.length ? options : ['--publish', 'never']))

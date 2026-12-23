@@ -11,3 +11,6 @@ secrets.json
 
 # Studio binaries (npm run studio:engine)
 resources/studio/
+
+# Replay engine (npm run replay:engine)
+resources/replay-engine/

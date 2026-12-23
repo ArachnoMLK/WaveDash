@@ -1,5 +1,5 @@
-//! Brawlhalla replay player: the real game's code, run on our harness (Harness.swf), started hidden when WaveDash starts,
-//! so a replay opens in about a second. It idles at a few frames per second while hidden.
+//! Second replay player, for the replays the simulator (replay.rs) refuses: the real game's code, run on our harness
+//! (Harness.swf). It starts, hidden, the first time it is asked for, and idles at a few frames per second while hidden.
 //! Install: WaveDash never ships or downloads game files. "Install the player" copies the user's own Steam Brawlhalla (read
 //! only) to %LOCALAPPDATA%\WaveDash\ReplayPlayer\<version>, adds Harness.swf (bundled with WaveDash) and its own AIR
 //! descriptor, and runs the game's captive AIR runtime renamed WaveDashPlayer.exe. The copy keeps playing replays of its
@@ -29,6 +29,8 @@ const TITLE: &str = "WaveDash replay player";
 const EXE: &str = "WaveDashPlayer.exe";
 /// Game versions the bundled harness supports, by SHA-1 of BrawlhallaAir.swf (names inside the game change every patch).
 const SUPPORTED: [(&str, &str); 2] = [("52490cdf9e3c65c23ade5996a2bbfd553ddef340", "11.01"), ("d38c94fec2565ec6706d6542c6387b320d66552b", "11.02")];
+/// Older versions, for the simulator only.
+const OLDER: [(&str, &str); 1] = [("4999cb459b205dfb9b0e6d55864d8e926ddcc814", "11.00")];
 /// The development setup only runs this version.
 const DEV_VERSION: &str = "11.01";
 /// Replay format version -> patch: it goes up by one at every patch (checked on 10,700+ local replays).
@@ -59,7 +61,7 @@ fn install_root() -> PathBuf { PathBuf::from(std::env::var_os("LOCALAPPDATA").un
 fn kit(version: &str) -> PathBuf { resource(&["replay-player", version, "Harness.swf"]) }
 
 /// Installed players, newest version first: folders with WaveDashPlayer.exe and Harness.swf.
-fn installed() -> Vec<(String, PathBuf)> {
+pub fn installed() -> Vec<(String, PathBuf)> {
     let mut l: Vec<(String, PathBuf)> = fs::read_dir(install_root()).into_iter().flatten().flatten().map(|e| (e.file_name().to_string_lossy().into_owned(), e.path()))
         .filter(|(v, d)| v.split_once('.').is_some_and(|(a, b)| [a, b].iter().all(|x| !x.is_empty() && x.bytes().all(|c| c.is_ascii_digit()))) && d.join(EXE).exists() && d.join("Harness.swf").exists()).collect();
     l.sort_by(|a, b| compare_versions(&b.0, &a.0).cmp(&0));
@@ -73,7 +75,7 @@ fn versions() -> Vec<String> {
 
 /// Patch of a replay ("11.02"), "v274" for a format we do not know yet, None when the content is not a replay. Read from the
 /// content (zlib, then XOR), not from the file name, so a renamed file still works.
-fn replay_patch(file: impl Read) -> Option<String> {
+pub fn replay_patch(file: impl Read) -> Option<String> {
     let mut b = [0; 4];
     flate2::read::ZlibDecoder::new(file).read_exact(&mut b).ok()?;
     let v = u32::from_be_bytes(b) ^ 0x6b10de3c;                                // first bytes of the game's XOR key
@@ -112,7 +114,7 @@ fn set_state(s: &'static str, err: &str) { { let mut p = lock(&P); (p.state, p.e
 /* ---------- Install from the user's Steam Brawlhalla ---------- */
 fn is_game_dir(d: &Path) -> bool { d.join("BrawlhallaAir.swf").exists() && d.join("Brawlhalla.exe").exists() && d.join("META-INF/AIR/extensions").exists() }
 /// Steam libraries (registry + libraryfolders.vdf), then the usual places.
-fn find_game_dir() -> Option<PathBuf> {
+pub fn find_game_dir() -> Option<PathBuf> {
     let mut roots: BTreeSet<PathBuf> = [r"C:\Program Files (x86)\Steam", r"C:\Program Files\Steam"].iter().map(PathBuf::from).collect();
     if let Some(s) = system::steam_dir() { roots.insert(PathBuf::from(s.replace('/', "\\"))); }
     let path = regex::Regex::new(r#""path"\s+"([^"]+)""#).unwrap();
@@ -121,6 +123,20 @@ fn find_game_dir() -> Option<PathBuf> {
         for c in path.captures_iter(&vdf) { roots.insert(PathBuf::from(c[1].replace("\\\\", "\\"))); }
     }
     roots.into_iter().map(|r| r.join(r"steamapps\common\Brawlhalla")).find(|d| is_game_dir(d))
+}
+
+/// Version of a copy of the game we know ("11.02"), None for a newer one. The answer is kept: the file is large.
+pub fn version_of(dir: &Path) -> Option<String> {
+    type Seen = std::collections::HashMap<PathBuf, (Option<std::time::SystemTime>, u64, Option<String>)>;
+    static SEEN: LazyLock<Mutex<Seen>> = LazyLock::new(Default::default);
+    let f = dir.join("BrawlhallaAir.swf");
+    let m = fs::metadata(&f).ok()?;
+    let (date, size) = (m.modified().ok(), m.len());
+    if let Some(s) = lock(&SEEN).get(&f).filter(|s| (s.0, s.1) == (date, size)) { return s.2.clone() }
+    let hash = sha1_hex(&fs::read(&f).ok()?);
+    let v = SUPPORTED.iter().chain(&OLDER).find(|s| s.0 == hash).map(|s| s.1.to_string());
+    lock(&SEEN).insert(f, (date, size, v.clone()));
+    v
 }
 
 /// AIR descriptor of the player: our own id (so its own app storage, never the real game's), only the 3 native extensions it
@@ -149,7 +165,7 @@ const DESCRIPTOR: &str = r#"<?xml version="1.0" encoding="utf-8" ?>
 </application>
 "#;
 
-fn list_files(d: &Path, out: &mut Vec<(PathBuf, u64)>) -> std::io::Result<()> {
+pub fn list_files(d: &Path, out: &mut Vec<(PathBuf, u64)>) -> std::io::Result<()> {
     for e in fs::read_dir(d)? {
         let (e, t) = { let e = e?; let t = e.file_type()?; (e, t) };
         if t.is_dir() { list_files(&e.path(), out)? } else if t.is_file() { out.push((e.path(), e.metadata()?.len())) }
@@ -374,6 +390,7 @@ pub fn handle(name: &str, a: &[Value]) -> Result<Value, String> {
     let v = |i: usize| a.get(i).unwrap_or(&Value::Null);
     match name {
         "status" => {}
+        "start" => start(),
         "open" => return Ok(open(v(0).as_i64().unwrap_or(0), v(1).as_str().unwrap_or(""))),
         "place" => {
             let r = v(0);
