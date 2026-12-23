@@ -23,7 +23,7 @@ export function ReplayPlayerView({ accountId, replays, index, onIndex, onBack, c
     return () => window.removeEventListener('resize', fit)
   }, [])
   const [st, setSt] = useState<ReplayPlayerStatus | null>(null)
-  const [err, setErr] = useState<string | null>(null)
+  const [err, setErr] = useState<{ error: string; version?: string } | null>(null)
   const cur = replays[index]
 
   useEffect(() => {
@@ -37,7 +37,7 @@ export function ReplayPlayerView({ accountId, replays, index, onIndex, onBack, c
     if (!cur || !ready) return
     let alive = true
     setErr(null)
-    void window.api.replayPlayer.open(accountId, cur.id).then((r) => { if (alive && !r.ok) setErr(r.error ?? '?') })
+    void window.api.replayPlayer.open(accountId, cur.id).then((r) => { if (alive && !r.ok) setErr({ error: r.error ?? '?', version: r.version }) })
     return () => { alive = false }
   }, [accountId, cur?.id, ready])
 
@@ -79,12 +79,17 @@ export function ReplayPlayerView({ accountId, replays, index, onIndex, onBack, c
   }, [index, canPrev, canNext, onIndex, onBack])
 
   const missing = st?.state === 'missing'
+  const needs = ready && err?.error === 'version-missing' ? err.version : undefined
+  const refused = (e?: string): string | null => e === 'unsupported' ? t('rp.unsupported') : e === 'not-game' ? t('rp.notGame')
+    : e === 'other-version' ? t('rp.otherVersion', { version: needs ?? '?' }) : e || null
   const message = !st ? t('rp.loading')
-    : missing ? (st.error === 'unsupported' ? t('rp.unsupported') : st.error === 'not-game' ? t('rp.notGame') : t('rp.missing'))
+    : missing ? (st.error === 'unsupported' || st.error === 'not-game' ? refused(st.error)! : t('rp.missing'))
     : st.state === 'installing' ? t('rp.installing', { pct: Math.round(st.progress * 100) })
     : st.state === 'error' ? t('rp.error', { error: st.error ?? '?' })
     : st.state !== 'ready' ? t('rp.loading')
-    : err ? t('rp.error', { error: err }) : null
+    : needs ? t('rp.needVersion', { version: needs })
+    : err?.error === 'version-unsupported' ? t('rp.oldVersion', { version: err.version ?? '?' })
+    : err ? t('rp.error', { error: err.error }) : null
 
   return (
     <div ref={root} className="replay-player" style={height ? { height } : undefined}>
@@ -107,6 +112,10 @@ export function ReplayPlayerView({ accountId, replays, index, onIndex, onBack, c
               <button className="btn primary" onClick={() => void window.api.replayPlayer.install().then(setSt)}>{t('rp.install')}</button>
             </>}
             {missing && st?.error && !['unsupported', 'not-game'].includes(st.error) && <p className="small muted">{st.error}</p>}
+            {needs && <>
+              <p className="small muted">{refused(st?.error) ?? t('rp.installHelp')}</p>
+              <button className="btn primary" onClick={() => void window.api.replayPlayer.install(needs).then(setSt)}>{t('rp.install')}</button>
+            </>}
             {st?.state === 'installing' && <div className="replay-progress"><div style={{ width: `${Math.round(st.progress * 100)}%` }} /></div>}
           </div>}
         </div>

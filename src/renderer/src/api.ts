@@ -134,7 +134,7 @@ const api: WaveApi = {
     place: (rect) => call('replayPlayer:place', rect),
     close: () => call('replayPlayer:close'),
     command: (cmd, args) => call('replayPlayer:command', cmd, args),
-    install: () => call('replayPlayer:install'),
+    install: (version) => call('replayPlayer:install', version),
     uninstall: () => call('replayPlayer:uninstall'),
     onStatus: (cb) => on('replayPlayer:status', cb)
   },

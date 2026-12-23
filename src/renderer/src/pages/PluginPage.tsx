@@ -374,8 +374,11 @@ function Heat({ g, caption = true }: { g: DetailGrid; caption?: boolean }): JSX.
  *  With `layoutKey` (overview), each block becomes a module that can be collapsed, moved (arrows or drag) and hidden. */
 /** Image at the top of a detail (e.g. map thumbnail): read from the account's image folder, by the main process. */
 function DetailImageView({ accountId, file, caption, onClick, hint }: { accountId: number; file: string; caption?: string; onClick?: () => void; hint?: string }): JSX.Element | null {
-  const [src, setSrc] = useState<string | null>(null)
+  // undefined while loading, null when there is no such image.
+  const [src, setSrc] = useState<string | null | undefined>(undefined)
   useEffect(() => { let alive = true; void window.api.pluginImage(accountId, file).then((u) => { if (alive) setSrc(u) }); return () => { alive = false } }, [accountId, file])
+  // No image (thumbnails not set, new map): the action stays reachable as a plain button.
+  if (src === null && onClick) return <button className="btn primary" onClick={onClick}>▶ {hint}</button>
   if (!src) return null
   if (onClick) return (
     <figure className="detail-image watch"><button className="watch-btn" onClick={onClick} title={hint} aria-label={hint}><img src={src} alt={caption ?? ''} /><span className="play" aria-hidden>▶</span></button>

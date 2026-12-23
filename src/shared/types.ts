@@ -322,7 +322,8 @@ export interface WaveApi {
 /** Brawlhalla replay player (the real game, preloaded hidden): see src-tauri/src/player.rs. */
 export interface ReplayPlayerStatus {
   state: 'off' | 'missing' | 'installing' | 'loading' | 'ready' | 'error'
-  /** In state missing: 'unsupported' (game version not supported yet), 'not-game' (folder is not Brawlhalla) or a message. */
+  /** Why an install was refused: 'unsupported' (game version not supported yet), 'other-version' (the Steam game is not the
+   *  version asked for), 'not-game' (folder is not Brawlhalla); otherwise a message. */
   error?: string
   /** Replay being shown (full path), null when closed. */
   replay: string | null
@@ -330,22 +331,26 @@ export interface ReplayPlayerStatus {
   analysed: boolean
   /** Install progress, 0 to 1. */
   progress: number
-  /** Game version of the installed player (its replays are the ones it plays). */
+  /** Game version of the running player. A replay only plays in the version that recorded it. */
   version?: string
+  /** Installed versions, newest first: the player restarts in the right one when a replay is opened. */
+  versions: string[]
   installed: boolean
 }
 /** Rectangle of the page (CSS pixels, from the top-left of the window content) the player covers. */
 export interface ReplayPlayerRect { x: number; y: number; width: number; height: number }
 export interface ReplayPlayerApi {
   status(): Promise<ReplayPlayerStatus>
-  /** Opens a file of a plugin account (item id = file name). */
-  open(accountId: number, file: string): Promise<{ ok: boolean; error?: string }>
+  /** Opens a file of a plugin account (item id = file name). Errors 'version-missing' (that player can be installed) and
+   *  'version-unsupported' come with the `version` the replay needs. ok during a version switch: the state goes through
+   *  loading, then ask again. */
+  open(accountId: number, file: string): Promise<{ ok: boolean; error?: string; version?: string }>
   /** Moves the player window over `rect`, or hides it (null). */
   place(rect: ReplayPlayerRect | null): Promise<void>
   close(): Promise<void>
   command(cmd: 'pause' | 'seek' | 'speed', args?: Record<string, unknown>): Promise<void>
-  /** Builds the player from the user's own Steam Brawlhalla (copied, never modified). */
-  install(): Promise<ReplayPlayerStatus>
+  /** Builds the player from the user's own Steam Brawlhalla (copied, never modified). `version`: refuse any other one. */
+  install(version?: string): Promise<ReplayPlayerStatus>
   /** Deletes the installed player. */
   uninstall(): Promise<ReplayPlayerStatus>
   onStatus(cb: (s: ReplayPlayerStatus) => void): () => void

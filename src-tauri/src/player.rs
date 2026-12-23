@@ -4,6 +4,8 @@
 //! only) to %LOCALAPPDATA%\WaveDash\ReplayPlayer\<version>, adds Harness.swf (bundled with WaveDash) and its own AIR
 //! descriptor, and runs the game's captive AIR runtime renamed WaveDashPlayer.exe. The copy keeps playing replays of its
 //! version after a Brawlhalla patch; the Steam folder is never written.
+//! A replay only plays in the game version that recorded it: versions are installed side by side, one runs at a time, and
+//! opening a replay of another installed version restarts the player in that version.
 //! Control: JSON lines over TCP 127.0.0.1 (the harness CommandServer). Placement: the player window is owned by the WaveDash
 //! window (always just above it, minimized with it) and moved over the rectangle the Replays tab reserves for it.
 use crate::plugins::manager;
@@ -11,7 +13,7 @@ use crate::util::{compare_versions, dirs, lock, now_ms, read_json, resource, sha
 use crate::{app, dialogs, events, system};
 use serde_json::{json, Value};
 use std::collections::BTreeSet;
-use std::io::{BufRead, BufReader, Write};
+use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{Ipv4Addr, SocketAddr, TcpStream};
 use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
@@ -21,18 +23,25 @@ use std::time::Duration;
 use std::{fs, thread};
 use windows::core::{HSTRING, PCWSTR};
 use windows::Win32::Foundation::HWND;
-use windows::Win32::UI::WindowsAndMessaging::{FindWindowW, SetWindowLongPtrW, GWLP_HWNDPARENT};
+use windows::Win32::UI::WindowsAndMessaging::{FindWindowExW, GetWindowThreadProcessId, SetWindowLongPtrW, GWLP_HWNDPARENT};
 
 const TITLE: &str = "WaveDash replay player";
 const EXE: &str = "WaveDashPlayer.exe";
 /// Game versions the bundled harness supports, by SHA-1 of BrawlhallaAir.swf (names inside the game change every patch).
-const SUPPORTED: [(&str, &str); 1] = [("52490cdf9e3c65c23ade5996a2bbfd553ddef340", "11.01")];
+const SUPPORTED: [(&str, &str); 2] = [("52490cdf9e3c65c23ade5996a2bbfd553ddef340", "11.01"), ("d38c94fec2565ec6706d6542c6387b320d66552b", "11.02")];
+/// The development setup only runs this version.
+const DEV_VERSION: &str = "11.01";
+/// Replay format version -> patch: it goes up by one at every patch (checked on 10,700+ local replays).
+const FIRST_FORMAT: u32 = 261;
+const PATCHES: [&str; 13] = ["10.02", "10.03", "10.04", "10.05", "10.06", "10.07", "10.08", "10.09", "10.10", "10.11", "11.00", "11.01", "11.02"];
 /// Development tests can run next to an installed WaveDash (another port, no bh-harness fallback).
 static PORT: LazyLock<u16> = LazyLock::new(|| std::env::var("WAVEDASH_PLAYER_PORT").ok().and_then(|p| p.parse().ok()).unwrap_or(47831));
 
 type Rect = [f64; 4];
 #[derive(Default)]
 struct Player {
+    /// Game version of the running (or starting) player.
+    running: String,
     state: &'static str, error: String, progress: f64, replay: Option<String>, analysed: bool,
     /// Counts the launches: the threads of a previous launch stop by themselves.
     launch: u64,
@@ -49,12 +58,26 @@ impl Player {
 fn install_root() -> PathBuf { PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap_or_default()).join("WaveDash").join("ReplayPlayer") }
 fn kit(version: &str) -> PathBuf { resource(&["replay-player", version, "Harness.swf"]) }
 
-/// Installed player (newest version first): a folder with WaveDashPlayer.exe and Harness.swf.
-fn installed() -> Option<(String, PathBuf)> {
-    let mut l: Vec<(String, PathBuf)> = fs::read_dir(install_root()).ok()?.flatten().map(|e| (e.file_name().to_string_lossy().into_owned(), e.path()))
+/// Installed players, newest version first: folders with WaveDashPlayer.exe and Harness.swf.
+fn installed() -> Vec<(String, PathBuf)> {
+    let mut l: Vec<(String, PathBuf)> = fs::read_dir(install_root()).into_iter().flatten().flatten().map(|e| (e.file_name().to_string_lossy().into_owned(), e.path()))
         .filter(|(v, d)| v.split_once('.').is_some_and(|(a, b)| [a, b].iter().all(|x| !x.is_empty() && x.bytes().all(|c| c.is_ascii_digit()))) && d.join(EXE).exists() && d.join("Harness.swf").exists()).collect();
     l.sort_by(|a, b| compare_versions(&b.0, &a.0).cmp(&0));
-    l.into_iter().next()
+    l
+}
+/// Versions this computer can play, newest first.
+fn versions() -> Vec<String> {
+    let l: Vec<String> = installed().into_iter().map(|i| i.0).collect();
+    if l.is_empty() && dev_setup().is_some() { vec![DEV_VERSION.into()] } else { l }
+}
+
+/// Patch of a replay ("11.02"), "v274" for a format we do not know yet, None when the content is not a replay. Read from the
+/// content (zlib, then XOR), not from the file name, so a renamed file still works.
+fn replay_patch(file: impl Read) -> Option<String> {
+    let mut b = [0; 4];
+    flate2::read::ZlibDecoder::new(file).read_exact(&mut b).ok()?;
+    let v = u32::from_be_bytes(b) ^ 0x6b10de3c;                                // first bytes of the game's XOR key
+    match PATCHES.get(v.wrapping_sub(FIRST_FORMAT) as usize) { Some(p) => Some(p.to_string()), None => (1..10000).contains(&v).then(|| format!("v{v}")) }
 }
 
 /// Development setup (bh-harness folder run by the AIR SDK's adl64); the installed player does not use it.
@@ -75,11 +98,12 @@ fn dev_setup() -> Option<(PathBuf, PathBuf)> {
 }
 
 pub fn status() -> Value {
-    let (inst, dev) = (installed(), dev_setup().is_some());
+    let l = versions();
     let p = lock(&P);
-    let mut v = json!({ "state": p.state, "replay": p.replay, "analysed": p.analysed, "progress": p.progress, "installed": inst.is_some() || dev });
+    let mut v = json!({ "state": p.state, "replay": p.replay, "analysed": p.analysed, "progress": p.progress, "installed": !l.is_empty() });
     if !p.error.is_empty() { v["error"] = json!(p.error) }
-    if let Some(x) = inst.map(|i| i.0).or(dev.then(|| "11.01".to_string())) { v["version"] = json!(x) }
+    if let Some(x) = Some(&p.running).filter(|r| !r.is_empty()).or(l.first()) { v["version"] = json!(x) }
+    v["versions"] = json!(l);
     v
 }
 fn notify() { events::emit("replayPlayer:status", status()) }
@@ -153,17 +177,24 @@ fn copy_game(src: &Path, version: &str) -> std::io::Result<()> {
     if dest.exists() { fs::remove_dir_all(&dest)? }
     fs::rename(tmp, dest)
 }
-fn install() {
+/// An install that cannot be done. Another version may already be installed and running: it is left alone.
+fn refuse(e: &str) {
+    { let mut p = lock(&P); p.error = e.to_string(); if p.pid.is_none() { p.state = "missing" } }
+    notify()
+}
+/// `want`: the version a replay needs; nothing is copied when the Steam game is another one.
+fn install(want: Option<&str>) {
     static ONE: Mutex<()> = Mutex::new(());
     let Ok(_g) = ONE.try_lock() else { return };
-    let src = match find_game_dir() { Some(s) => s, None => match dialogs::folder() { Some(s) if is_game_dir(&s) => s, Some(_) => return set_state("missing", "not-game"), None => return } };
+    let src = match find_game_dir() { Some(s) => s, None => match dialogs::folder() { Some(s) if is_game_dir(&s) => s, Some(_) => return refuse("not-game"), None => return } };
     let hash = fs::read(src.join("BrawlhallaAir.swf")).map(|b| sha1_hex(&b)).unwrap_or_default();
-    let Some((_, version)) = SUPPORTED.iter().find(|(h, v)| *h == hash && kit(v).exists()) else { return set_state("missing", "unsupported") };
+    let Some((_, version)) = SUPPORTED.iter().find(|(h, v)| *h == hash && kit(v).exists()) else { return refuse("unsupported") };
+    if want.is_some_and(|w| w != *version) { return refuse("other-version") }
     stop();
     lock(&P).progress = 0.0;
     set_state("installing", "");
     match copy_game(&src, version) {
-        Ok(()) => { lock(&P).progress = 1.0; set_state("off", ""); start() }
+        Ok(()) => { lock(&P).progress = 1.0; set_state("off", ""); start_version(Some(version)) }
         Err(e) => set_state("missing", &e.to_string()),
     }
 }
@@ -176,9 +207,14 @@ fn uninstall() {
 /* ---------- Harness process and command channel ---------- */
 fn address() -> SocketAddr { (Ipv4Addr::LOCALHOST, *PORT).into() }
 /// Starts the hidden player (WaveDash startup). Does nothing when it is not installed.
-pub fn start() {
+pub fn start() { start_version(None) }
+/// Starts the player in `want`, or in the newest installed version.
+fn start_version(want: Option<&str>) {
     if lock(&P).pid.is_some() { return }
-    let mut cmd = if let Some((_, dir)) = installed() {
+    let l = installed();
+    let found = l.iter().find(|i| Some(i.0.as_str()) == want).or(l.first()).cloned();
+    let running = found.as_ref().map_or(DEV_VERSION.to_string(), |i| i.0.clone());
+    let mut cmd = if let Some((_, dir)) = found {
         let mut c = Command::new(dir.join(EXE));
         c.current_dir(dir);
         c
@@ -187,9 +223,10 @@ pub fn start() {
         c.args(["-nodebug", "-profile", "extendedDesktop"]);
         let ext = dir.join("exp1").join("ext");
         if ext.exists() { c.arg("-extdir").arg(ext); }
-        c.arg(dir.join("harness").join("application-wavedash.xml")).arg(dir.join("runtime-11.01")).arg("--").current_dir(dir.join("harness"));
+        c.arg(dir.join("harness").join("application-wavedash.xml")).arg(dir.join(format!("runtime-{DEV_VERSION}"))).arg("--").current_dir(dir.join("harness"));
         c
-    } else { return set_state("missing", "") };
+    } else { lock(&P).running.clear(); return set_state("missing", "") };
+    lock(&P).running = running;
     set_state("loading", "");
     // A player left over by a WaveDash that did not quit cleanly still holds the port: ask it to quit first.
     if let Ok(mut s) = TcpStream::connect_timeout(&address(), Duration::from_millis(300)) {
@@ -239,11 +276,22 @@ fn on_message(m: &Value) {
 }
 fn reply(m: &Value) { if let Some(tx) = lock(&P).reply.take() { let _ = tx.send(m.clone()); } }
 
+/// Window of a player process. By process too: another player (previous version closing, second WaveDash) has the same title.
+fn find_window(pid: u32) -> Option<HWND> {
+    let (title, mut after) = (HSTRING::from(TITLE), None);
+    while let Ok(h) = unsafe { FindWindowExW(None, after, PCWSTR::null(), &title) } {
+        let mut owner = 0;
+        unsafe { GetWindowThreadProcessId(h, Some(&mut owner)) };
+        if owner == pid { return Some(h) }
+        after = Some(h);
+    }
+    None
+}
 /// The game is loaded: its window becomes owned by WaveDash's (always just above it, minimized and hidden with it).
 fn ready() {
-    let title = HSTRING::from(TITLE);
+    let Some(pid) = lock(&P).pid else { return };
     for _ in 0..20 {
-        if let Ok(h) = unsafe { FindWindowW(PCWSTR::null(), &title) } {
+        if let Some(h) = find_window(pid) {
             if let Some(w) = app::main_hwnd() { unsafe { SetWindowLongPtrW(h, GWLP_HWNDPARENT, w.0 as isize); } }
             lock(&P).hwnd = h.0 as isize;
             break;
@@ -281,15 +329,38 @@ pub fn follow() {
     p.send(m);
 }
 
+/// Opens a replay. When it needs another installed version, the player restarts in that version (state loading, then ready)
+/// and the page asks again.
 fn open(account: i64, file: &str) -> Value {
     let fail = |e: &str| json!({ "ok": false, "error": e });
     let Some(path) = manager::file_of(account, file) else { return fail("replay file not found") };
+    let need = fs::File::open(&path).ok().and_then(replay_patch);
+    let l = versions();
     let (tx, rx) = mpsc::channel();
     {
         let mut p = lock(&P);
         match p.state { "ready" => {} "missing" | "installing" => return fail("player not installed"), _ => return fail("player still loading") }
-        p.reply = Some(tx);
-        p.send(json!({ "cmd": "open", "path": path }));
+        p.error.clear();                                                       // an install refused for the previous replay
+        match need.filter(|n| *n != p.running) {
+            None => { p.reply = Some(tx); p.send(json!({ "cmd": "open", "path": path })) }
+            Some(n) => {
+                (p.replay, p.analysed) = (None, false);
+                if l.contains(&n) {
+                    p.state = "loading";
+                    let n = n.clone();
+                    thread::spawn(move || { stop(); start_version(Some(&n)) });
+                } else {
+                    // The previous replay must not keep playing (with sound) behind the message.
+                    p.shown = false;
+                    p.send(json!({ "cmd": "close" }));
+                }
+                drop(p);
+                notify();
+                if l.contains(&n) { return json!({ "ok": true }) }
+                let known = SUPPORTED.iter().any(|(_, v)| *v == n);
+                return json!({ "ok": false, "error": if known { "version-missing" } else { "version-unsupported" }, "version": n });
+            }
+        }
     }
     match rx.recv_timeout(Duration::from_secs(8)) {
         Err(_) => fail("no answer from the player"),
@@ -326,9 +397,35 @@ pub fn handle(name: &str, a: &[Value]) -> Result<Value, String> {
             }
             return Ok(Value::Null);
         }
-        "install" => install(),
+        "install" => install(v(0).as_str()),
         "uninstall" => uninstall(),
         _ => return Err(format!("unknown request: replayPlayer:{name}")),
     }
     Ok(status())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    fn replay(format: u32) -> Vec<u8> {
+        let mut z = flate2::write::ZlibEncoder::new(vec![], flate2::Compression::default());
+        z.write_all(&(format ^ 0x6b10de3c).to_be_bytes()).unwrap();
+        z.write_all(&(0..20000u32).map(|i| (i * 7919 % 251) as u8).collect::<Vec<_>>()).unwrap();
+        z.finish().unwrap()
+    }
+    #[test]
+    fn replay_patch_reads_the_content() {
+        for (v, p) in [(261, "10.02"), (271, "11.00"), (272, "11.01"), (273, "11.02"), (274, "v274")] { assert_eq!(replay_patch(&replay(v)[..]).as_deref(), Some(p)) }
+        assert_eq!(replay_patch(&replay(273)[..100]).as_deref(), Some("11.02"));
+        assert_eq!(replay_patch(&b"hello"[..]), None);
+        assert_eq!(replay_patch(&b""[..]), None);
+    }
+    /// Every version the player supports has its harness in the resources and a known replay format.
+    #[test]
+    fn supported_versions_are_complete() {
+        for (_, v) in SUPPORTED {
+            assert!(PATCHES.contains(&v));
+            assert!(Path::new(env!("CARGO_MANIFEST_DIR")).join("../resources/replay-player").join(v).join("Harness.swf").exists());
+        }
+    }
 }
