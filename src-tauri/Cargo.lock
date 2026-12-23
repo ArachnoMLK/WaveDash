@@ -4540,7 +4540,7 @@ dependencies = [
 
 [[package]]
 name = "wavedash"
-version = "2.2.0"
+version = "2.2.1"
 dependencies = [
  "aes-gcm",
  "base64 0.23.1",
